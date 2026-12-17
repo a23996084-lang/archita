@@ -1,0 +1,1465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Language of Love — For Archita</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <!-- Google Fonts: Cormorant Garamond, Great Vibes, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Great+Vibes&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-obsidian: #040206;
+      --rose-glow: rgba(236, 72, 153, 0.16);
+      --gold-glow: rgba(251, 191, 36, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-obsidian);
+      color: #fdf2f8;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Subtle radial rose-nebula background glow behind canvas */
+    #nebula-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 48%, rgba(190, 24, 93, 0.16) 0%, rgba(88, 28, 135, 0.08) 32%, rgba(4, 2, 6, 0.96) 72%, #040206 100%);
+      transition: background 1.5s ease;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+
+    .font-serif-editorial {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+    }
+
+    .font-script {
+      font-family: 'Great Vibes', cursive;
+    }
+
+    .font-mono-clean {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Glassmorphism panels */
+    .glass-pill {
+      background: rgba(14, 8, 18, 0.62);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(244, 114, 182, 0.18);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .glass-modal {
+      background: rgba(12, 6, 16, 0.86);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(244, 114, 182, 0.24);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.8), 0 0 40px rgba(236, 72, 153, 0.12);
+    }
+
+    /* Stage buttons */
+    .stage-btn {
+      position: relative;
+      transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      color: rgba(253, 242, 248, 0.55);
+    }
+
+    .stage-btn:hover {
+      color: rgba(253, 242, 248, 0.92);
+    }
+
+    .stage-btn.active {
+      color: #fff;
+      text-shadow: 0 0 12px rgba(244, 114, 182, 0.75);
+    }
+
+    .stage-btn .dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(244, 114, 182, 0.35);
+      margin-right: 6px;
+      transition: all 0.3s ease;
+    }
+
+    .stage-btn.active .dot {
+      background: #f472b6;
+      box-shadow: 0 0 10px #f472b6, 0 0 20px #ec4899;
+      transform: scale(1.25);
+    }
+
+    /* UI fade for Hide UI mode */
+    .hud-element {
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+
+    body.ui-hidden .hud-element:not(#unhide-btn) {
+      opacity: 0 !important;
+      pointer-events: none !important;
+      transform: translateY(6px);
+    }
+
+    /* Quote overlay */
+    #quote-overlay {
+      transition: opacity 1.2s ease, transform 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Wax seal pulse */
+    @keyframes sealPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.5), 0 4px 20px rgba(225, 29, 72, 0.45); }
+      50% { box-shadow: 0 0 0 10px rgba(225, 29, 72, 0), 0 4px 28px rgba(244, 63, 94, 0.65); }
+    }
+    .wax-seal {
+      background: radial-gradient(circle at 35% 30%, #fb7185 0%, #be123c 55%, #881337 100%);
+      animation: sealPulse 2.8s infinite ease-in-out;
+    }
+
+    /* Custom scrollbar for 117 languages modal */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(244, 114, 182, 0.3);
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(244, 114, 182, 0.55);
+    }
+
+    /* Smooth spotlight text transition */
+    #spotlight-text {
+      transition: opacity 0.45s ease;
+    }
+  </style>
+</head>
+<body>
+  <!-- Background Nebula -->
+  <div id="nebula-bg"></div>
+
+  <!-- Three.js Canvas Container -->
+  <div id="canvas-container"></div>
+
+  <!-- Top HUD Bar -->
+  <header class="hud-element fixed top-0 left-0 right-0 z-20 flex items-start justify-between px-4 sm:px-7 pt-4 sm:pt-6 pointer-events-none">
+    <!-- Top-Left Counters -->
+    <div class="pointer-events-auto flex flex-col gap-1.5">
+      <div class="glass-pill rounded-xl px-3.5 py-2.5 flex flex-col gap-1">
+        <div class="flex items-baseline gap-2">
+          <span class="text-[10px] uppercase tracking-[0.2em] text-pink-300/60">Sentences</span>
+          <span id="counter-sentences" class="text-sm sm:text-base font-medium text-pink-50 tabular-nums">0</span>
+          <span class="text-[10px] text-pink-300/45 tabular-nums">/ 22,222</span>
+        </div>
+        <div class="flex items-baseline gap-2">
+          <span class="text-[10px] uppercase tracking-[0.2em] text-pink-300/60">Languages</span>
+          <span id="counter-languages" class="text-sm sm:text-base font-medium text-pink-200 tabular-nums">0</span>
+          <span class="text-[10px] text-pink-300/45 tabular-nums">/ 117</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top-Center Subtle Title -->
+    <div class="hidden md:flex flex-col items-center pointer-events-none select-none mt-1">
+      <div class="text-xs tracking-[0.24em] text-pink-100/75 font-mono-clean">
+        Language_of_Love <span class="text-pink-400 mx-1">·</span> <span class="font-serif-editorial italic text-base tracking-normal text-pink-200">For Archita</span>
+      </div>
+      <div class="h-[1px] w-28 bg-gradient-to-r from-transparent via-pink-400/40 to-transparent mt-1.5"></div>
+    </div>
+
+    <!-- Top-Right Action Icons -->
+    <div class="pointer-events-auto flex items-center gap-2">
+      <!-- Music Toggle -->
+      <button id="btn-music" title="Ambient Music" class="glass-pill w-10 h-10 rounded-full flex items-center justify-center text-pink-200/80 hover:text-white hover:border-pink-400/50 transition active:scale-95">
+        <svg id="icon-music-off" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+        </svg>
+        <svg id="icon-music-on" class="w-4 h-4 hidden text-pink-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+        </svg>
+      </button>
+
+      <!-- Explore 117 Languages -->
+      <button id="btn-languages" title="Explore 117 Languages" class="glass-pill w-10 h-10 rounded-full flex items-center justify-center text-pink-200/80 hover:text-white hover:border-pink-400/50 transition active:scale-95">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
+        </svg>
+      </button>
+
+      <!-- Love Letter for Archita -->
+      <button id="btn-letter" title="Love Note for Archita" class="glass-pill px-3.5 h-10 rounded-full flex items-center gap-1.5 text-xs text-pink-100 hover:text-white hover:border-pink-400/60 transition active:scale-95">
+        <span class="text-sm">💌</span>
+        <span class="hidden sm:inline font-serif-editorial italic text-sm tracking-wide">Archita</span>
+      </button>
+
+      <!-- Hide UI -->
+      <button id="btn-hide-ui" title="Hide UI for Clean View" class="glass-pill w-10 h-10 rounded-full flex items-center justify-center text-pink-200/80 hover:text-white hover:border-pink-400/50 transition active:scale-95">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Floating Unhide Button (Visible only when UI is hidden) -->
+  <button id="unhide-btn" class="fixed top-4 right-4 z-30 glass-pill w-10 h-10 rounded-full flex items-center justify-center text-pink-200/70 hover:text-white transition opacity-0 pointer-events-none" title="Show UI">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+    </svg>
+  </button>
+
+  <!-- Poetic Quote Overlay (Stage 5: quote) -->
+  <div id="quote-overlay" class="fixed inset-x-0 bottom-24 sm:bottom-28 z-10 flex flex-col items-center justify-center px-6 text-center pointer-events-none opacity-0 translate-y-4">
+    <p class="font-serif-editorial italic text-xl sm:text-3xl md:text-4xl text-pink-50/95 max-w-2xl leading-relaxed drop-shadow-[0_2px_18px_rgba(236,72,153,0.45)]">
+      “Love has no language, yet every language knows how to say your name — <span class="text-pink-300 not-italic font-script text-3xl sm:text-5xl ml-1">Archita</span>.”
+    </p>
+    <div class="mt-3 text-[11px] uppercase tracking-[0.28em] text-pink-300/60 font-mono-clean">
+      117 Languages · 22,222 Whispers · One Eternal Rose
+    </div>
+  </div>
+
+  <!-- Live Language Spotlight Pill (Bottom-Left) -->
+  <div class="hud-element fixed bottom-20 sm:bottom-6 left-4 sm:left-7 z-20 pointer-events-none hidden sm:flex">
+    <div class="glass-pill rounded-full px-4 py-2 flex items-center gap-2.5 max-w-xs">
+      <span class="w-2 h-2 rounded-full bg-pink-400 animate-pulse shadow-[0_0_8px_#f472b6]"></span>
+      <span id="spotlight-text" class="text-xs text-pink-100/90 truncate">Hindi · मैं तुमसे प्यार करता हूँ</span>
+    </div>
+  </div>
+
+  <!-- Bottom Floating Cinematic Stage Bar -->
+  <nav class="hud-element fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-20 w-[94%] max-w-xl">
+    <div class="glass-pill rounded-2xl px-3 sm:px-5 py-2.5 flex flex-col gap-2">
+      <!-- Progress Bar -->
+      <div class="w-full h-[2px] bg-pink-200/10 rounded-full overflow-hidden">
+        <div id="cinema-progress" class="h-full bg-gradient-to-r from-pink-500 via-rose-400 to-amber-300 w-0 transition-all duration-150"></div>
+      </div>
+
+      <!-- Stage Buttons + Play/Pause -->
+      <div class="flex items-center justify-between gap-1 sm:gap-2">
+        <div class="flex items-center justify-around flex-1 gap-1 sm:gap-3 text-[11px] sm:text-xs font-mono-clean">
+          <button class="stage-btn active py-1 px-1.5 sm:px-2 flex items-center" data-stage="0">
+            <span class="dot"></span>bud
+          </button>
+          <button class="stage-btn py-1 px-1.5 sm:px-2 flex items-center" data-stage="1">
+            <span class="dot"></span>stem
+          </button>
+          <button class="stage-btn py-1 px-1.5 sm:px-2 flex items-center" data-stage="2">
+            <span class="dot"></span>bloom
+          </button>
+          <button class="stage-btn py-1 px-1.5 sm:px-2 flex items-center" data-stage="3">
+            <span class="dot"></span>archita
+          </button>
+          <button class="stage-btn py-1 px-1.5 sm:px-2 flex items-center" data-stage="4">
+            <span class="dot"></span>quote
+          </button>
+        </div>
+
+        <!-- Play / Pause Auto-Cinema -->
+        <button id="btn-play-pause" title="Play / Pause Auto-Cinema" class="ml-1 w-8 h-8 rounded-full bg-pink-500/20 hover:bg-pink-500/35 border border-pink-400/30 flex items-center justify-center text-pink-100 transition active:scale-95 shrink-0">
+          <svg id="icon-pause" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z" />
+          </svg>
+          <svg id="icon-play" class="w-3.5 h-3.5 hidden ml-0.5" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M8 5v14l11-7z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Modal 1: Explore 117 Languages -->
+  <div id="modal-languages" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div class="glass-modal rounded-3xl w-full max-w-2xl max-h-[82vh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-pink-400/15">
+        <div>
+          <h2 class="font-serif-editorial text-2xl text-pink-100">117 Languages of Love</h2>
+          <p class="text-[11px] text-pink-300/60 mt-0.5">Every petal in this rose whispers “I Love You” to Archita</p>
+        </div>
+        <button id="close-languages" class="w-9 h-9 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-pink-200 transition">✕</button>
+      </div>
+      <div class="px-6 py-3 border-b border-pink-400/10">
+        <input id="search-languages" type="text" placeholder="Search language or phrase (e.g. Hindi, French, Japanese)..." class="w-full bg-white/5 border border-pink-400/20 rounded-xl px-4 py-2.5 text-xs text-pink-50 placeholder-pink-200/40 focus:outline-none focus:border-pink-400/60" />
+      </div>
+      <div id="languages-list" class="p-4 sm:p-6 overflow-y-auto custom-scroll grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Personalized Love Note for Archita -->
+  <div id="modal-letter" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="glass-modal rounded-3xl w-full max-w-lg p-6 sm:p-9 relative overflow-hidden text-center">
+      <!-- Subtle corner glow -->
+      <div class="absolute -top-20 -right-20 w-52 h-52 bg-pink-500/20 rounded-full blur-3xl pointer-events-none"></div>
+      <div class="absolute -bottom-20 -left-20 w-52 h-52 bg-rose-600/20 rounded-full blur-3xl pointer-events-none"></div>
+
+      <button id="close-letter" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-pink-200 transition">✕</button>
+
+      <!-- Wax Seal Header -->
+      <div class="mx-auto w-14 h-14 rounded-full wax-seal flex items-center justify-center text-pink-50 font-script text-2xl mb-4 border border-rose-300/40">
+        A
+      </div>
+
+      <div class="text-[10px] uppercase tracking-[0.3em] text-pink-300/70 mb-1">A Secret Note For</div>
+      <h2 class="font-script text-5xl text-pink-200 drop-shadow-[0_0_16px_rgba(244,114,182,0.5)] mb-5">Archita</h2>
+
+      <div class="font-serif-editorial text-lg sm:text-xl text-pink-50/90 leading-relaxed space-y-4 text-left px-1 sm:px-3">
+        <p>My Dearest Archita,</p>
+        <p>
+          People say there are thousands of languages in this world, yet none of them feel quite enough to describe how much you mean to me. So I gathered <span class="text-pink-300 italic">117 languages</span> and wove them into a rose that will never fade.
+        </p>
+        <p>
+          Every petal you see blooming here carries the same quiet promise: in every language, in every lifetime, and in every heartbeat — <span class="text-pink-200 font-medium">I love you, Archita.</span>
+        </p>
+      </div>
+
+      <div class="mt-7 pt-5 border-t border-pink-400/15 flex items-center justify-between px-2">
+        <span class="text-[11px] text-pink-300/60 font-mono-clean">अर्चिता, मैं तुमसे प्यार करता हूँ ❤️</span>
+        <button id="btn-seal-close" class="px-5 py-2 rounded-full bg-gradient-to-r from-pink-600 to-rose-500 hover:from-pink-500 hover:to-rose-400 text-xs font-medium text-white shadow-lg shadow-pink-600/30 transition active:scale-95">
+          Keep Forever
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. GENUINE 117 LANGUAGES DATASET + SPECIAL ARCHITA PHRASES
+    // =========================================================================
+    const LANGUAGES_117 = [
+      { lang: "English", text: "I Love You" },
+      { lang: "Hindi", text: "मैं तुमसे प्यार करता हूँ" },
+      { lang: "Bengali", text: "আমি তোমাকে ভালোবাসি" },
+      { lang: "Punjabi", text: "ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ" },
+      { lang: "Marathi", text: "मी तुझ्यावर प्रेम करतो" },
+      { lang: "Gujarati", text: "હું તને પ્રેમ કરું છું" },
+      { lang: "Tamil", text: "நான் உன்னை காதலிக்கிறேன்" },
+      { lang: "Telugu", text: "నేను నిన్ను ప్రేమిస్తున్నాను" },
+      { lang: "Kannada", text: "ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ" },
+      { lang: "Malayalam", text: "ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു" },
+      { lang: "Urdu", text: "میں تم سے پیار کرتا ہوں" },
+      { lang: "Sanskrit", text: "अहं त्वाम् स्निह्यामि" },
+      { lang: "Nepali", text: "म तिमीलाई माया गर्छु" },
+      { lang: "Odia", text: "ମୁଁ ତୁମକୁ ଭଲ ପାଏ" },
+      { lang: "Assamese", text: "মই তোমাক ভাল পাওঁ" },
+      { lang: "French", text: "Je t'aime" },
+      { lang: "Spanish", text: "Te amo" },
+      { lang: "Italian", text: "Ti amo" },
+      { lang: "German", text: "Ich liebe dich" },
+      { lang: "Portuguese", text: "Eu te amo" },
+      { lang: "Japanese", text: "愛してる" },
+      { lang: "Korean", text: "사랑해" },
+      { lang: "Chinese (Simplified)", text: "我爱你" },
+      { lang: "Chinese (Traditional)", text: "我愛你" },
+      { lang: "Arabic", text: "أحبك" },
+      { lang: "Russian", text: "Я тебя люблю" },
+      { lang: "Turkish", text: "Seni seviyorum" },
+      { lang: "Greek", text: "Σ' αγαπώ" },
+      { lang: "Dutch", text: "Ik hou van jou" },
+      { lang: "Indonesian", text: "Aku cinta kamu" },
+      { lang: "Persian", text: "دوستت دارم" },
+      { lang: "Hebrew", text: "אני אוהב אותך" },
+      { lang: "Thai", text: "ฉันรักคุณ" },
+      { lang: "Vietnamese", text: "Anh yêu em" },
+      { lang: "Filipino", text: "Mahal kita" },
+      { lang: "Malay", text: "Saya cintakan awak" },
+      { lang: "Swahili", text: "Nakupenda" },
+      { lang: "Zulu", text: "Ngiyakuthanda" },
+      { lang: "Polish", text: "Kocham cię" },
+      { lang: "Czech", text: "Miluji tě" },
+      { lang: "Hungarian", text: "Szeretlek" },
+      { lang: "Romanian", text: "Te iubesc" },
+      { lang: "Swedish", text: "Jag älskar dig" },
+      { lang: "Norwegian", text: "Jeg elsker deg" },
+      { lang: "Danish", text: "Jeg elsker dig" },
+      { lang: "Finnish", text: "Minä rakastan sinua" },
+      { lang: "Icelandic", text: "Ég elska þig" },
+      { lang: "Irish", text: "Tá grá agam duit" },
+      { lang: "Welsh", text: "Rwy'n dy garu di" },
+      { lang: "Catalan", text: "T'estimo" },
+      { lang: "Hawaiian", text: "Aloha au iā ʻoe" },
+      { lang: "Maori", text: "Kei te aroha au ki a koe" },
+      { lang: "Esperanto", text: "Mi amas vin" },
+      { lang: "Latin", text: "Te amo" },
+      { lang: "Ukrainian", text: "Я тебе кохаю" },
+      { lang: "Kazakh", text: "Мен сені сүйемін" },
+      { lang: "Georgian", text: "მიყვარხარ" },
+      { lang: "Armenian", text: "Ես քեզ սիրում եմ" },
+      { lang: "Amharic", text: "እወድሃለሁ" },
+      { lang: "Khmer", text: "ខ្ញុំស្រឡាញ់អ្នក" },
+      { lang: "Lao", text: "ຂ້ອຍຮັກເຈົ້າ" },
+      { lang: "Burmese", text: "ချစ်တယ်" },
+      { lang: "Pashto", text: "زه تا سره مینه لرم" },
+      { lang: "Yiddish", text: "איך האָב דיך ליב" },
+      { lang: "Afrikaans", text: "Ek het jou lief" },
+      { lang: "Albanian", text: "Të dua" },
+      { lang: "Basque", text: "Maite zaitut" },
+      { lang: "Belarusian", text: "Я цябе кахаю" },
+      { lang: "Bulgarian", text: "Обичам те" },
+      { lang: "Croatian", text: "Volim te" },
+      { lang: "Serbian", text: "Волим те" },
+      { lang: "Macedonian", text: "Те сакам" },
+      { lang: "Slovak", text: "Ľúbim ťa" },
+      { lang: "Slovenian", text: "Ljubim te" },
+      { lang: "Estonian", text: "Ma armastan sind" },
+      { lang: "Latvian", text: "Es tevi mīlu" },
+      { lang: "Lithuanian", text: "Aš tave myliu" },
+      { lang: "Galician", text: "Quérote" },
+      { lang: "Luxembourgish", text: "Ech hunn dech gär" },
+      { lang: "Maltese", text: "Inħobbok" },
+      { lang: "Scottish Gaelic", text: "Tha gaol agam ort" },
+      { lang: "Faroese", text: "Eg elski teg" },
+      { lang: "Bosnian", text: "Volim te" },
+      { lang: "Corsican", text: "Ti tengu caru" },
+      { lang: "West Frisian", text: "Ik hâld fan dy" },
+      { lang: "Yoruba", text: "Mo nífẹ̀ẹ́ rẹ" },
+      { lang: "Igbo", text: "A hụrụ m gị n'anya" },
+      { lang: "Hausa", text: "Ina son ka" },
+      { lang: "Somali", text: "Waan ku jeclahay" },
+      { lang: "Xhosa", text: "Ndiyakuthanda" },
+      { lang: "Malagasy", text: "Tiako ianao" },
+      { lang: "Kinyarwanda", text: "Ndagukunda" },
+      { lang: "Tswana", text: "Ke a go rata" },
+      { lang: "Shona", text: "Ndinokuda" },
+      { lang: "Chichewa", text: "Ndimakukonda" },
+      { lang: "Lingala", text: "Nalingi yo" },
+      { lang: "Wolof", text: "Dama la nob" },
+      { lang: "Oromo", text: "Sin jaalladha" },
+      { lang: "Azerbaijani", text: "Səni sevirəm" },
+      { lang: "Uzbek", text: "Men seni sevaman" },
+      { lang: "Turkmen", text: "Men seni söýärin" },
+      { lang: "Kyrgyz", text: "Мен сени сүйөм" },
+      { lang: "Tatar", text: "Мин сине яратам" },
+      { lang: "Tajik", text: "Ман туро дӯст медорам" },
+      { lang: "Kurdish", text: "Ez ji te hez dikim" },
+      { lang: "Javanese", text: "Aku tresna marang kowe" },
+      { lang: "Sundanese", text: "Abdi bogoh ka anjeun" },
+      { lang: "Cebuano", text: "Gihigugma tika" },
+      { lang: "Samoan", text: "Ou te alofa ia te oe" },
+      { lang: "Tongan", text: "ʻOku ou ʻofa atu" },
+      { lang: "Fijian", text: "Au domoni iko" },
+      { lang: "Haitian Creole", text: "Mwen renmen ou" },
+      { lang: "Quechua", text: "Munakuyki" },
+      { lang: "Guarani", text: "Rohayhu" },
+      { lang: "Sinhala", text: "මම ඔයාට ආදරෙයි" },
+      { lang: "Mongolian", text: "Би чамд хайртай" },
+      { lang: "Tibetan", text: "ང་ཁྱེད་རང་ལ་དགའ་པོ་ཡོད" }
+    ];
+
+    // Special personalized phrases added to the texture atlas (total 120 cells = 8 x 15 grid)
+    const ATLAS_PHRASES = [
+      ...LANGUAGES_117.map(item => item.text),
+      "I Love You, Archita",
+      "अर्चिता, मैं तुमसे प्यार करता हूँ",
+      "Forever Archita ♥"
+    ];
+
+    // =========================================================================
+    // 2. OFFSCREEN CANVAS TEXTURE ATLAS GENERATOR (Crisp Multilingual Text)
+    // =========================================================================
+    function createTextAtlas() {
+      const cols = 8;
+      const rows = 15; // 8 * 15 = 120 cells
+      const cellW = 256;
+      const cellH = 64;
+      const canvas = document.createElement('canvas');
+      canvas.width = cols * cellW;   // 2048
+      canvas.height = rows * cellH;  // 960
+      const ctx = canvas.getContext('2d');
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      for (let i = 0; i < ATLAS_PHRASES.length; i++) {
+        const col = i % cols;
+        const row = Math.floor(i / cols);
+        const cx = col * cellW + cellW / 2;
+        const cy = row * cellH + cellH / 2;
+        const phrase = ATLAS_PHRASES[i];
+
+        // Dynamic font sizing to fit cleanly inside each cell
+        let fontSize = phrase.length > 20 ? 20 : phrase.length > 14 ? 24 : 28;
+        if (i >= 117) fontSize = 23; // Special Archita phrases
+
+        ctx.font = `500 ${fontSize}px "Cormorant Garamond", "Segoe UI", sans-serif`;
+        ctx.shadowColor = 'rgba(255, 220, 240, 0.85)';
+        ctx.shadowBlur = 8;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(phrase, cx, cy, cellW - 18);
+      }
+
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.minFilter = THREE.LinearMipMapLinearFilter;
+      texture.magFilter = THREE.LinearFilter;
+      texture.flipY = false;
+      texture.needsUpdate = true;
+      return { texture, cols, rows };
+    }
+
+    // Create high-res "Archita" glowing centerpiece texture for the Heart stage
+    function createArchitaTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1024;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Soft warm rose-gold radial halo
+      const grad = ctx.createRadialGradient(512, 256, 20, 512, 256, 360);
+      grad.addColorStop(0, 'rgba(255, 190, 220, 0.28)');
+      grad.addColorStop(0.5, 'rgba(236, 72, 153, 0.08)');
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 1024, 512);
+
+      // Script "Archita"
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = '400 185px "Great Vibes", "Cormorant Garamond", cursive';
+      ctx.shadowColor = 'rgba(244, 114, 182, 0.95)';
+      ctx.shadowBlur = 32;
+      ctx.fillStyle = '#fff5f8';
+      ctx.fillText('Archita', 512, 235);
+
+      // Subtle subtitle
+      ctx.font = 'italic 400 34px "Cormorant Garamond", Georgia, serif';
+      ctx.shadowColor = 'rgba(251, 191, 36, 0.7)';
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = '#fde68a';
+      ctx.fillText('my heart in 117 languages', 512, 345);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    // =========================================================================
+    // 3. THREE.JS SCENE, CAMERA & SMOOTH ORBIT CONTROLS
+    // =========================================================================
+    let scene, camera, renderer;
+    let textMesh, dustPoints, starPoints, architaMesh;
+    let textUniforms, dustUniforms;
+
+    // Camera spherical coordinates with smooth damping
+    const camState = {
+      theta: 0.35,
+      phi: 1.28,
+      radius: 11.5,
+      targetTheta: 0.35,
+      targetPhi: 1.28,
+      targetRadius: 11.5,
+      targetY: 0.4,
+      currentY: 0.4,
+      isDragging: false,
+      lastX: 0,
+      lastY: 0,
+      lastPinchDist: 0,
+      idleTime: 0
+    };
+
+    // 5 Cinematic Stages
+    // 0: bud, 1: stem, 2: bloom, 3: archita, 4: quote
+    const STAGE_CONFIGS = [
+      { name: 'bud',     duration: 6.5, swirl: 0.0, stem: 0.0, bloom: 0.0, heart: 0.0, radius: 10.5, phi: 1.32, targetY: 1.1 },
+      { name: 'stem',    duration: 5.5, swirl: 0.0, stem: 1.0, bloom: 0.12, heart: 0.0, radius: 13.5, phi: 1.42, targetY: -0.6 },
+      { name: 'bloom',   duration: 8.5, swirl: 0.0, stem: 1.0, bloom: 1.0, heart: 0.0, radius: 8.6,  phi: 1.08, targetY: 0.9 },
+      { name: 'archita', duration: 9.0, swirl: 0.0, stem: 0.0, bloom: 0.0, heart: 1.0, radius: 11.2, phi: 1.48, targetY: 0.4 },
+      { name: 'quote',   duration: 9.0, swirl: 0.0, stem: 1.0, bloom: 1.0, heart: 0.0, radius: 12.8, phi: 1.22, targetY: -0.3 }
+    ];
+
+    let currentStage = 0;
+    let isPlaying = true;
+    let stageElapsed = 0;
+    let totalTime = 0;
+
+    // Smoothed animation values
+    const animState = {
+      swirl: 1.0, // Starts at 1.0 (stardust) and swirls into bud!
+      stem: 0.0,
+      bloom: 0.0,
+      heart: 0.0
+    };
+
+    // Counters
+    let displayedSentences = 0;
+    let displayedLanguages = 0;
+
+    function initThree() {
+      const container = document.getElementById('canvas-container');
+      scene = new THREE.Scene();
+
+      const aspect = window.innerWidth / window.innerHeight;
+      camera = new THREE.PerspectiveCamera(46, aspect, 0.1, 200);
+
+      // Adjust initial zoom for narrow mobile screens
+      if (aspect < 0.75) {
+        camState.radius = 15.5;
+        camState.targetRadius = 15.5;
+      }
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      container.appendChild(renderer.domElement);
+
+      buildTypographicRose();
+      buildTypographicDust();
+      buildStarfield();
+      buildArchitaCenterpiece();
+
+      setupPointerControls(renderer.domElement);
+      window.addEventListener('resize', onWindowResize);
+    }
+
+    // =========================================================================
+    // 4. BUILD 3D TYPOGRAPHIC ROSE + STEM + HEART (3,650 INSTANCED TEXT QUADS)
+    // =========================================================================
+    function buildTypographicRose() {
+      const { texture, cols, rows } = createTextAtlas();
+
+      const PETAL_COUNT = 3200;
+      const STEM_COUNT = 450;
+      const TOTAL = PETAL_COUNT + STEM_COUNT;
+
+      // Base quad geometry for each text phrase
+      const baseGeo = new THREE.PlaneGeometry(1.0, 0.25);
+      const geo = new THREE.InstancedBufferGeometry();
+      geo.index = baseGeo.index;
+      geo.attributes.position = baseGeo.attributes.position;
+      geo.attributes.uv = baseGeo.attributes.uv;
+
+      const aBudPos = new Float32Array(TOTAL * 3);
+      const aBloomPos = new Float32Array(TOTAL * 3);
+      const aHeartPos = new Float32Array(TOTAL * 3);
+      const aSwirlPos = new Float32Array(TOTAL * 3);
+      const aColorRose = new Float32Array(TOTAL * 3);
+      const aColorHeart = new Float32Array(TOTAL * 3);
+      const aCellIndex = new Float32Array(TOTAL);
+      const aScale = new Float32Array(TOTAL);
+      const aPhase = new Float32Array(TOTAL);
+      const aPartType = new Float32Array(TOTAL); // 0 = petal, 1 = stem/leaf
+
+      const goldenAngle = 2.399963229728653; // ~137.508 deg
+      const tmpColor = new THREE.Color();
+
+      // --- A. ROSE PETALS (3,200 text planes) ---
+      for (let i = 0; i < PETAL_COUNT; i++) {
+        const t = i / PETAL_COUNT; // 0 (inner core) -> 1 (outermost petals)
+        const theta = i * goldenAngle;
+
+        // Swirl start position (stardust vortex)
+        const swR = 4.0 + Math.random() * 14.0;
+        const swA = theta + Math.random() * 6.28;
+        aSwirlPos[i * 3]     = Math.cos(swA) * swR;
+        aSwirlPos[i * 3 + 1] = (Math.random() - 0.5) * 14.0;
+        aSwirlPos[i * 3 + 2] = Math.sin(swA) * swR;
+
+        // 1) BUD POSITION: Tight upright rosebud
+        const budR = 0.22 + Math.pow(t, 0.72) * 1.45;
+        const budCup = Math.sin(t * Math.PI * 0.9) * 1.5;
+        const budY = 1.0 + (1.0 - t) * 0.65 + budCup * 0.55 - Math.pow(t, 2.0) * 0.6;
+        aBudPos[i * 3]     = Math.cos(theta) * budR;
+        aBudPos[i * 3 + 1] = budY;
+        aBudPos[i * 3 + 2] = Math.sin(theta) * budR;
+
+        // 2) BLOOM POSITION: Lush multi-layered unfurling 3D rose
+        const petalWave = Math.sin(theta * 5.0 + t * 8.0) * 0.26 * Math.pow(t, 0.8);
+        const bloomR = 0.25 + Math.pow(t, 0.78) * 4.55 + petalWave;
+        // Petals curl upward in middle and gently arch outward at outer rim
+        const arch = Math.sin(t * Math.PI * 1.08) * 1.85 - Math.pow(t, 2.4) * 1.35;
+        const bloomY = 1.05 + arch + Math.cos(theta * 5.0) * 0.14 * t;
+        aBloomPos[i * 3]     = Math.cos(theta) * bloomR;
+        aBloomPos[i * 3 + 1] = bloomY;
+        aBloomPos[i * 3 + 2] = Math.sin(theta) * bloomR;
+
+        // 3) HEART POSITION: 3D Volumetric Heart Constellation for "Archita"
+        const u = Math.random() * Math.PI * 2;
+        const v = (Math.random() - 0.5) * 2.0; // depth shell
+        const shell = 0.72 + Math.random() * 0.32;
+        // Classic parametric heart curve
+        const hx = 16 * Math.pow(Math.sin(u), 3);
+        const hy = 13 * Math.cos(u) - 5 * Math.cos(2 * u) - 2 * Math.cos(3 * u) - Math.cos(4 * u);
+        const hz = v * 4.5 * Math.sin(Math.acos(Math.min(1, Math.abs(v)))) * (0.4 + 0.6 * Math.abs(Math.sin(u)));
+        const hScale = 0.245 * shell;
+        aHeartPos[i * 3]     = hx * hScale;
+        aHeartPos[i * 3 + 1] = hy * hScale + 0.65;
+        aHeartPos[i * 3 + 2] = hz * hScale;
+
+        // ROSE COLOR: Warm rose-gold core -> deep magenta/crimson mid -> soft luminous pink-white tips
+        if (t < 0.18) {
+          tmpColor.setHSL(0.96 + t * 0.15, 0.92, 0.68); // Warm rose-gold/pink core
+        } else if (t < 0.72) {
+          tmpColor.setHSL(0.93 - (t - 0.18) * 0.04, 0.85, 0.52 + (t - 0.18) * 0.18); // Rich rose-magenta
+        } else {
+          tmpColor.setHSL(0.94, 0.78, 0.68 + (t - 0.72) * 0.75); // Luminous pale pink-white tips
+        }
+        aColorRose[i * 3]     = tmpColor.r;
+        aColorRose[i * 3 + 1] = tmpColor.g;
+        aColorRose[i * 3 + 2] = tmpColor.b;
+
+        // HEART COLOR: Ruby, Rose-Gold, Blush Pink
+        const hHue = 0.94 + Math.random() * 0.08;
+        tmpColor.setHSL(hHue % 1.0, 0.88, 0.58 + Math.random() * 0.25);
+        aColorHeart[i * 3]     = tmpColor.r;
+        aColorHeart[i * 3 + 1] = tmpColor.g;
+        aColorHeart[i * 3 + 2] = tmpColor.b;
+
+        // Assign phrase (sprinkle special Archita phrases frequently!)
+        aCellIndex[i] = (i % 27 === 0) ? (117 + (i % 3)) : (i % 117);
+        aScale[i] = 0.55 + t * 0.65 + Math.random() * 0.25;
+        aPhase[i] = Math.random() * Math.PI * 2;
+        aPartType[i] = 0.0;
+      }
+
+      // --- B. EMERALD STEM & TWO DELICATE LEAVES (450 text planes) ---
+      for (let j = 0; j < STEM_COUNT; j++) {
+        const i = PETAL_COUNT + j;
+        const isLeaf = j >= 250;
+        let sx, sy, sz;
+
+        if (!isLeaf) {
+          // Gently curved stem descending from y = 0.6 down to y = -5.6
+          const st = j / 250;
+          const angle = j * goldenAngle;
+          const stemR = 0.14 + Math.random() * 0.09;
+          const curveX = Math.sin(st * Math.PI * 0.85) * 0.55;
+          const curveZ = Math.cos(st * Math.PI * 0.6) * 0.22 - 0.22;
+          sx = curveX + Math.cos(angle) * stemR;
+          sy = 0.65 - st * 6.2;
+          sz = curveZ + Math.sin(angle) * stemR;
+        } else {
+          // Two lush leaves branching off the stem
+          const leafIdx = j < 350 ? 0 : 1;
+          const lt = ((j - (leafIdx === 0 ? 250 : 350)) / 100);
+          const side = leafIdx === 0 ? 1 : -1;
+          const baseStemY = leafIdx === 0 ? -1.8 : -3.1;
+          const baseCurveX = Math.sin((leafIdx === 0 ? 0.38 : 0.6) * Math.PI * 0.85) * 0.55;
+
+          const length = lt * 2.5;
+          const width = Math.sin(lt * Math.PI) * 0.78 * (Math.random() - 0.5) * 2.0;
+          sx = baseCurveX + side * (0.15 + length * 0.88);
+          sy = baseStemY + Math.sin(lt * Math.PI * 0.8) * 0.45 - lt * 0.25 + width * 0.12;
+          sz = width * 0.85 + side * 0.15;
+        }
+
+        aSwirlPos[i * 3]     = sx * 2.5;
+        aSwirlPos[i * 3 + 1] = sy - 4.0;
+        aSwirlPos[i * 3 + 2] = sz * 2.5;
+
+        aBudPos[i * 3]       = sx;
+        aBudPos[i * 3 + 1]   = sy;
+        aBudPos[i * 3 + 2]   = sz;
+
+        aBloomPos[i * 3]     = sx;
+        aBloomPos[i * 3 + 1] = sy;
+        aBloomPos[i * 3 + 2] = sz;
+
+        // In Heart stage, stem words orbit gently as a glowing halo ring around the heart
+        const orbitA = (j / STEM_COUNT) * Math.PI * 2;
+        const orbitR = 5.4 + (Math.random() - 0.5) * 1.4;
+        aHeartPos[i * 3]     = Math.cos(orbitA) * orbitR;
+        aHeartPos[i * 3 + 1] = (Math.random() - 0.5) * 3.5 + 0.4;
+        aHeartPos[i * 3 + 2] = Math.sin(orbitA) * orbitR;
+
+        // Emerald luminous green
+        tmpColor.setHSL(0.39 + Math.random() * 0.06, 0.78, 0.48 + Math.random() * 0.2);
+        aColorRose[i * 3]     = tmpColor.r;
+        aColorRose[i * 3 + 1] = tmpColor.g;
+        aColorRose[i * 3 + 2] = tmpColor.b;
+
+        // Soft gold-pink in heart orbit
+        tmpColor.setHSL(0.95 + Math.random() * 0.08, 0.8, 0.72);
+        aColorHeart[i * 3]     = tmpColor.r;
+        aColorHeart[i * 3 + 1] = tmpColor.g;
+        aColorHeart[i * 3 + 2] = tmpColor.b;
+
+        aCellIndex[i] = j % 117;
+        aScale[i] = isLeaf ? (0.48 + Math.random() * 0.35) : (0.42 + Math.random() * 0.25);
+        aPhase[i] = Math.random() * Math.PI * 2;
+        aPartType[i] = 1.0;
+      }
+
+      geo.setAttribute('aBudPos', new THREE.InstancedBufferAttribute(aBudPos, 3));
+      geo.setAttribute('aBloomPos', new THREE.InstancedBufferAttribute(aBloomPos, 3));
+      geo.setAttribute('aHeartPos', new THREE.InstancedBufferAttribute(aHeartPos, 3));
+      geo.setAttribute('aSwirlPos', new THREE.InstancedBufferAttribute(aSwirlPos, 3));
+      geo.setAttribute('aColorRose', new THREE.InstancedBufferAttribute(aColorRose, 3));
+      geo.setAttribute('aColorHeart', new THREE.InstancedBufferAttribute(aColorHeart, 3));
+      geo.setAttribute('aCellIndex', new THREE.InstancedBufferAttribute(aCellIndex, 1));
+      geo.setAttribute('aScale', new THREE.InstancedBufferAttribute(aScale, 1));
+      geo.setAttribute('aPhase', new THREE.InstancedBufferAttribute(aPhase, 1));
+      geo.setAttribute('aPartType', new THREE.InstancedBufferAttribute(aPartType, 1));
+
+      textUniforms = {
+        uAtlas: { value: texture },
+        uCols: { value: cols },
+        uRows: { value: rows },
+        uTime: { value: 0 },
+        uSwirl: { value: 1.0 },
+        uStem: { value: 0.0 },
+        uBloom: { value: 0.0 },
+        uHeart: { value: 0.0 }
+      };
+
+      const mat = new THREE.ShaderMaterial({
+        uniforms: textUniforms,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        vertexShader: `
+          attribute vec3 aBudPos;
+          attribute vec3 aBloomPos;
+          attribute vec3 aHeartPos;
+          attribute vec3 aSwirlPos;
+          attribute vec3 aColorRose;
+          attribute vec3 aColorHeart;
+          attribute float aCellIndex;
+          attribute float aScale;
+          attribute float aPhase;
+          attribute float aPartType;
+
+          uniform float uCols;
+          uniform float uRows;
+          uniform float uTime;
+          uniform float uSwirl;
+          uniform float uStem;
+          uniform float uBloom;
+          uniform float uHeart;
+
+          varying vec2 vUv;
+          varying vec3 vColor;
+          varying float vAlpha;
+
+          void main() {
+            // Compute atlas UV
+            float col = mod(aCellIndex, uCols);
+            float row = floor(aCellIndex / uCols);
+            vUv = vec2((uv.x + col) / uCols, (uv.y + row) / uRows);
+
+            // Morph position: Bud -> Bloom -> Heart
+            vec3 rosePos = mix(aBudPos, aBloomPos, uBloom);
+            vec3 basePos = mix(rosePos, aHeartPos, uHeart);
+
+            // Initial stardust swirl into bud
+            basePos = mix(basePos, aSwirlPos, uSwirl);
+
+            // Gentle organic breathing & floating
+            float breathe = sin(uTime * 1.4 + aPhase) * 0.055;
+            basePos.y += breathe;
+
+            // Heartbeat pulse when in Archita Heart stage
+            if (uHeart > 0.01) {
+              float beat = pow(max(0.0, sin(uTime * 2.6)), 6.0) * 0.09 * uHeart;
+              basePos *= (1.0 + beat);
+            }
+
+            // Stem visibility animation
+            float partAlpha = 1.0;
+            if (aPartType > 0.5) {
+              // Stem cascades downward smoothly
+              float vis = max(uStem, uHeart * 0.75);
+              partAlpha = smoothstep(0.0, 0.35, vis);
+              basePos.y += (1.0 - vis) * 2.2;
+            }
+
+            // Billboard quad toward camera so every language stays crisply readable!
+            vec4 mvCenter = modelViewMatrix * vec4(basePos, 1.0);
+            float dynamicScale = aScale * (0.92 + 0.12 * sin(uTime * 1.8 + aPhase));
+            mvCenter.xy += position.xy * dynamicScale;
+
+            gl_Position = projectionMatrix * mvCenter;
+
+            // Color transition
+            vColor = mix(aColorRose, aColorHeart, uHeart);
+            // Distance-based gentle alpha so close-up text is razor sharp
+            float distFade = clamp(1.4 - length(mvCenter.xyz) * 0.035, 0.35, 1.0);
+            vAlpha = partAlpha * distFade * (1.0 - uSwirl * 0.5);
+          }
+        `,
+        fragmentShader: `
+          uniform sampler2D uAtlas;
+          varying vec2 vUv;
+          varying vec3 vColor;
+          varying float vAlpha;
+
+          void main() {
+            vec4 tex = texture2D(uAtlas, vUv);
+            if (tex.a < 0.05) discard;
+            gl_FragColor = vec4(vColor * tex.rgb * 1.25, tex.a * vAlpha * 0.92);
+          }
+        `
+      });
+
+      textMesh = new THREE.Mesh(geo, mat);
+      textMesh.frustumCulled = false;
+      scene.add(textMesh);
+    }
+
+    // =========================================================================
+    // 5. GLOWING TYPOGRAPHIC DUST (18,600 PARTICLES -> 22,250+ TOTAL POINTS)
+    // =========================================================================
+    function buildTypographicDust() {
+      const COUNT = 18600;
+      const geo = new THREE.BufferGeometry();
+      const budPos = new Float32Array(COUNT * 3);
+      const bloomPos = new Float32Array(COUNT * 3);
+      const heartPos = new Float32Array(COUNT * 3);
+      const colors = new Float32Array(COUNT * 3);
+      const phases = new Float32Array(COUNT);
+
+      const goldenAngle = 2.399963229728653;
+      const c = new THREE.Color();
+
+      for (let i = 0; i < COUNT; i++) {
+        const t = i / COUNT;
+        const theta = i * goldenAngle;
+
+        // Bud dust
+        const br = 0.15 + Math.pow(t, 0.72) * 1.55 + (Math.random() - 0.5) * 0.18;
+        const by = 0.95 + (1.0 - t) * 0.65 + Math.sin(t * Math.PI * 0.9) * 0.85 - Math.pow(t, 2.0) * 0.6;
+        budPos[i * 3]     = Math.cos(theta) * br;
+        budPos[i * 3 + 1] = by;
+        budPos[i * 3 + 2] = Math.sin(theta) * br;
+
+        // Bloom dust
+        const wave = Math.sin(theta * 5.0 + t * 8.0) * 0.25 * t;
+        const flR = 0.2 + Math.pow(t, 0.78) * 4.7 + wave + (Math.random() - 0.5) * 0.22;
+        const flY = 1.05 + Math.sin(t * Math.PI * 1.08) * 1.85 - Math.pow(t, 2.4) * 1.35 + (Math.random() - 0.5) * 0.2;
+        bloomPos[i * 3]     = Math.cos(theta) * flR;
+        bloomPos[i * 3 + 1] = flY;
+        bloomPos[i * 3 + 2] = Math.sin(theta) * flR;
+
+        // Heart dust
+        const u = Math.random() * Math.PI * 2;
+        const v = (Math.random() - 0.5) * 2.0;
+        const shell = 0.55 + Math.random() * 0.52;
+        const hx = 16 * Math.pow(Math.sin(u), 3);
+        const hy = 13 * Math.cos(u) - 5 * Math.cos(2 * u) - 2 * Math.cos(3 * u) - Math.cos(4 * u);
+        const hz = v * 4.8 * Math.sin(Math.acos(Math.min(1, Math.abs(v))));
+        heartPos[i * 3]     = hx * 0.245 * shell;
+        heartPos[i * 3 + 1] = hy * 0.245 * shell + 0.65;
+        heartPos[i * 3 + 2] = hz * 0.245 * shell;
+
+        c.setHSL(0.92 + Math.random() * 0.08, 0.85, 0.55 + t * 0.35);
+        colors[i * 3]     = c.r;
+        colors[i * 3 + 1] = c.g;
+        colors[i * 3 + 2] = c.b;
+        phases[i] = Math.random() * Math.PI * 2;
+      }
+
+      geo.setAttribute('position', new THREE.BufferAttribute(budPos, 3));
+      geo.setAttribute('aBloomPos', new THREE.BufferAttribute(bloomPos, 3));
+      geo.setAttribute('aHeartPos', new THREE.BufferAttribute(heartPos, 3));
+      geo.setAttribute('aColor', new THREE.BufferAttribute(colors, 3));
+      geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+
+      dustUniforms = {
+        uTime: { value: 0 },
+        uBloom: { value: 0 },
+        uHeart: { value: 0 },
+        uSwirl: { value: 1.0 }
+      };
+
+      const mat = new THREE.ShaderMaterial({
+        uniforms: dustUniforms,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        vertexShader: `
+          attribute vec3 aBloomPos;
+          attribute vec3 aHeartPos;
+          attribute vec3 aColor;
+          attribute float aPhase;
+
+          uniform float uTime;
+          uniform float uBloom;
+          uniform float uHeart;
+          uniform float uSwirl;
+
+          varying vec3 vColor;
+          varying float vAlpha;
+
+          void main() {
+            vec3 pos = mix(position, aBloomPos, uBloom);
+            pos = mix(pos, aHeartPos, uHeart);
+            pos *= (1.0 + uSwirl * 2.5);
+            pos.y += sin(uTime * 1.2 + aPhase) * 0.08;
+
+            if (uHeart > 0.01) {
+              float beat = pow(max(0.0, sin(uTime * 2.6)), 6.0) * 0.09 * uHeart;
+              pos *= (1.0 + beat);
+            }
+
+            vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+            gl_PointSize = clamp(18.0 / -mvPosition.z, 1.2, 4.2);
+            gl_Position = projectionMatrix * mvPosition;
+            vColor = aColor;
+            vAlpha = 0.28 + 0.18 * sin(uTime * 2.0 + aPhase);
+          }
+        `,
+        fragmentShader: `
+          varying vec3 vColor;
+          varying float vAlpha;
+          void main() {
+            float d = length(gl_PointCoord - vec2(0.5));
+            if (d > 0.5) discard;
+            float glow = pow(1.0 - d * 2.0, 2.0);
+            gl_FragColor = vec4(vColor, glow * vAlpha);
+          }
+        `
+      });
+
+      dustPoints = new THREE.Points(geo, mat);
+      scene.add(dustPoints);
+    }
+
+    // =========================================================================
+    // 6. DEEP OBSIDIAN STARFIELD BACKGROUND
+    // =========================================================================
+    function buildStarfield() {
+      const COUNT = 1200;
+      const geo = new THREE.BufferGeometry();
+      const pos = new Float32Array(COUNT * 3);
+      for (let i = 0; i < COUNT; i++) {
+        const r = 22 + Math.random() * 65;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        pos[i * 3]     = r * Math.sin(phi) * Math.cos(theta);
+        pos[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+        pos[i * 3 + 2] = r * Math.cos(phi);
+      }
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const mat = new THREE.PointsMaterial({
+        color: 0xfbcfe8,
+        size: 0.16,
+        transparent: true,
+        opacity: 0.45,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      starPoints = new THREE.Points(geo, mat);
+      scene.add(starPoints);
+    }
+
+    // =========================================================================
+    // 7. RADIANT "ARCHITA" 3D CENTERPIECE (Visible in Heart Stage)
+    // =========================================================================
+    function buildArchitaCenterpiece() {
+      const tex = createArchitaTexture();
+      const geo = new THREE.PlaneGeometry(5.6, 2.8);
+      const mat = new THREE.MeshBasicMaterial({
+        map: tex,
+        transparent: true,
+        opacity: 0.0,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide
+      });
+      architaMesh = new THREE.Mesh(geo, mat);
+      architaMesh.position.set(0, 0.75, 0);
+      scene.add(architaMesh);
+    }
+
+    // =========================================================================
+    // 8. SMOOTH TOUCH & MOUSE ORBIT / ZOOM CONTROLS
+    // =========================================================================
+    function setupPointerControls(dom) {
+      dom.addEventListener('mousedown', e => {
+        camState.isDragging = true;
+        camState.lastX = e.clientX;
+        camState.lastY = e.clientY;
+        camState.idleTime = 0;
+      });
+
+      window.addEventListener('mousemove', e => {
+        if (!camState.isDragging) return;
+        const dx = e.clientX - camState.lastX;
+        const dy = e.clientY - camState.lastY;
+        camState.lastX = e.clientX;
+        camState.lastY = e.clientY;
+        camState.targetTheta -= dx * 0.0065;
+        camState.targetPhi = Math.max(0.25, Math.min(Math.PI - 0.25, camState.targetPhi - dy * 0.0065));
+        camState.idleTime = 0;
+      });
+
+      window.addEventListener('mouseup', () => { camState.isDragging = false; });
+
+      dom.addEventListener('wheel', e => {
+        e.preventDefault();
+        camState.targetRadius = Math.max(3.8, Math.min(24.0, camState.targetRadius + e.deltaY * 0.008));
+        camState.idleTime = 0;
+      }, { passive: false });
+
+      // Touch controls (1-finger orbit, 2-finger pinch zoom)
+      dom.addEventListener('touchstart', e => {
+        camState.idleTime = 0;
+        if (e.touches.length === 1) {
+          camState.isDragging = true;
+          camState.lastX = e.touches[0].clientX;
+          camState.lastY = e.touches[0].clientY;
+        } else if (e.touches.length === 2) {
+          camState.isDragging = false;
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          camState.lastPinchDist = Math.hypot(dx, dy);
+        }
+      }, { passive: true });
+
+      dom.addEventListener('touchmove', e => {
+        e.preventDefault();
+        camState.idleTime = 0;
+        if (e.touches.length === 1 && camState.isDragging) {
+          const dx = e.touches[0].clientX - camState.lastX;
+          const dy = e.touches[0].clientY - camState.lastY;
+          camState.lastX = e.touches[0].clientX;
+          camState.lastY = e.touches[0].clientY;
+          camState.targetTheta -= dx * 0.0075;
+          camState.targetPhi = Math.max(0.25, Math.min(Math.PI - 0.25, camState.targetPhi - dy * 0.0075));
+        } else if (e.touches.length === 2) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          const dist = Math.hypot(dx, dy);
+          const delta = camState.lastPinchDist - dist;
+          camState.lastPinchDist = dist;
+          camState.targetRadius = Math.max(3.8, Math.min(24.0, camState.targetRadius + delta * 0.03));
+        }
+      }, { passive: false });
+
+      dom.addEventListener('touchend', () => { camState.isDragging = false; });
+    }
+
+    function onWindowResize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    // =========================================================================
+    // 9. STAGE MANAGEMENT & AUTO-CINEMA TIMELINE
+    // =========================================================================
+    const stageButtons = document.querySelectorAll('.stage-btn');
+    const quoteOverlay = document.getElementById('quote-overlay');
+    const progressBar = document.getElementById('cinema-progress');
+    const counterSentences = document.getElementById('counter-sentences');
+    const counterLanguages = document.getElementById('counter-languages');
+
+    function setStage(index, resetTimer = true) {
+      currentStage = index;
+      if (resetTimer) stageElapsed = 0;
+
+      const cfg = STAGE_CONFIGS[index];
+      const isMobile = window.innerWidth < 640;
+      camState.targetRadius = isMobile ? cfg.radius * 1.25 : cfg.radius;
+      camState.targetPhi = cfg.phi;
+      camState.targetY = cfg.targetY;
+
+      stageButtons.forEach((btn, idx) => {
+        btn.classList.toggle('active', idx === index);
+      });
+
+      // Toggle Quote overlay
+      if (index === 4) {
+        quoteOverlay.classList.remove('opacity-0', 'translate-y-4');
+        quoteOverlay.classList.add('opacity-100', 'translate-y-0');
+      } else {
+        quoteOverlay.classList.add('opacity-0', 'translate-y-4');
+        quoteOverlay.classList.remove('opacity-100', 'translate-y-0');
+      }
+    }
+
+    stageButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        setStage(parseInt(btn.dataset.stage, 10));
+      });
+    });
+
+    const btnPlayPause = document.getElementById('btn-play-pause');
+    const iconPause = document.getElementById('icon-pause');
+    const iconPlay = document.getElementById('icon-play');
+
+    btnPlayPause.addEventListener('click', () => {
+      isPlaying = !isPlaying;
+      iconPause.classList.toggle('hidden', !isPlaying);
+      iconPlay.classList.toggle('hidden', isPlaying);
+    });
+
+    // =========================================================================
+    // 10. AMBIENT ROMANTIC SYNTHESIZED MUSIC (WEB AUDIO API)
+    // =========================================================================
+    let audioCtx = null;
+    let isMusicPlaying = false;
+    let musicInterval = null;
+    let masterGain = null;
+
+    // Dreamy romantic chord progression (Fmaj7 -> Em7 -> Dm7 -> Cmaj7)
+    const CHORDS = [
+      [174.61, 220.00, 261.63, 329.63], // Fmaj7
+      [164.81, 196.00, 246.94, 293.66], // Em7
+      [146.83, 174.61, 220.00, 261.63], // Dm7
+      [130.81, 164.81, 196.00, 246.94]  // Cmaj7
+    ];
+    let chordIdx = 0;
+
+    function playAmbientChord() {
+      if (!audioCtx || !isMusicPlaying) return;
+      const now = audioCtx.currentTime;
+      const notes = CHORDS[chordIdx % CHORDS.length];
+      chordIdx++;
+
+      notes.forEach((freq, i) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = i % 2 === 0 ? 'sine' : 'triangle';
+        osc.frequency.setValueAtTime(freq, now);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.045, now + 1.4);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 4.8);
+
+        osc.connect(gain);
+        gain.connect(masterGain);
+        osc.start(now + i * 0.08);
+        osc.stop(now + 5.0);
+      });
+    }
+
+    const btnMusic = document.getElementById('btn-music');
+    const iconMusicOff = document.getElementById('icon-music-off');
+    const iconMusicOn = document.getElementById('icon-music-on');
+
+    btnMusic.addEventListener('click', () => {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextClass();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.7;
+        masterGain.connect(audioCtx.destination);
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+
+      isMusicPlaying = !isMusicPlaying;
+      iconMusicOff.classList.toggle('hidden', isMusicPlaying);
+      iconMusicOn.classList.toggle('hidden', !isMusicPlaying);
+
+      if (isMusicPlaying) {
+        playAmbientChord();
+        musicInterval = setInterval(playAmbientChord, 4200);
+      } else {
+        clearInterval(musicInterval);
+      }
+    });
+
+    // =========================================================================
+    // 11. MODALS, LIVE SPOTLIGHT & HIDE UI
+    // =========================================================================
+    // Populate 117 Languages Modal
+    const languagesListEl = document.getElementById('languages-list');
+    const searchInput = document.getElementById('search-languages');
+
+    function renderLanguagesList(filter = '') {
+      const q = filter.trim().toLowerCase();
+      const filtered = LANGUAGES_117.filter(item =>
+        item.lang.toLowerCase().includes(q) || item.text.toLowerCase().includes(q)
+      );
+      languagesListEl.innerHTML = filtered.map((item, idx) => `
+        <div class="rounded-xl bg-white/[0.03] border border-pink-400/10 px-4 py-2.5 flex items-center justify-between hover:border-pink-400/35 transition">
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-pink-300/60">${item.lang}</div>
+            <div class="text-sm text-pink-50 font-serif-editorial mt-0.5">${item.text}</div>
+          </div>
+          <span class="text-[10px] text-pink-400/40 font-mono-clean">#${String(idx + 1).padStart(3, '0')}</span>
+        </div>
+      `).join('');
+    }
+    renderLanguagesList();
+
+    searchInput.addEventListener('input', e => renderLanguagesList(e.target.value));
+
+    const modalLanguages = document.getElementById('modal-languages');
+    document.getElementById('btn-languages').addEventListener('click', () => {
+      modalLanguages.classList.remove('hidden');
+      modalLanguages.classList.add('flex');
+    });
+    document.getElementById('close-languages').addEventListener('click', () => {
+      modalLanguages.classList.add('hidden');
+      modalLanguages.classList.remove('flex');
+    });
+
+    // Love Letter Modal
+    const modalLetter = document.getElementById('modal-letter');
+    const openLetter = () => {
+      modalLetter.classList.remove('hidden');
+      modalLetter.classList.add('flex');
+    };
+    const closeLetter = () => {
+      modalLetter.classList.add('hidden');
+      modalLetter.classList.remove('flex');
+    };
+    document.getElementById('btn-letter').addEventListener('click', openLetter);
+    document.getElementById('close-letter').addEventListener('click', closeLetter);
+    document.getElementById('btn-seal-close').addEventListener('click', closeLetter);
+
+    // Hide UI toggle
+    const unhideBtn = document.getElementById('unhide-btn');
+    document.getElementById('btn-hide-ui').addEventListener('click', () => {
+      document.body.classList.add('ui-hidden');
+      unhideBtn.classList.remove('opacity-0', 'pointer-events-none');
+      unhideBtn.classList.add('opacity-100', 'pointer-events-auto');
+    });
+    unhideBtn.addEventListener('click', () => {
+      document.body.classList.remove('ui-hidden');
+      unhideBtn.classList.add('opacity-0', 'pointer-events-none');
+      unhideBtn.classList.remove('opacity-100', 'pointer-events-auto');
+    });
+
+    // Live Language Spotlight Cycler
+    const spotlightEl = document.getElementById('spotlight-text');
+    let spotIdx = 1;
+    setInterval(() => {
+      spotlightEl.style.opacity = '0';
+      setTimeout(() => {
+        const item = LANGUAGES_117[spotIdx % LANGUAGES_117.length];
+        spotlightEl.textContent = `${item.lang} · ${item.text}`;
+        spotlightEl.style.opacity = '1';
+        spotIdx = (spotIdx + 7) % LANGUAGES_117.length;
+      }, 420);
+    }, 3400);
+
+    // =========================================================================
+    // 12. MAIN ANIMATION LOOP (60 FPS)
+    // =========================================================================
+    let lastTime = performance.now();
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      totalTime += dt;
+
+      const cfg = STAGE_CONFIGS[currentStage];
+
+      // Auto-Cinema progression
+      if (isPlaying) {
+        stageElapsed += dt;
+        const pct = Math.min(100, (stageElapsed / cfg.duration) * 100);
+        progressBar.style.width = `${pct}%`;
+        if (stageElapsed >= cfg.duration) {
+          setStage((currentStage + 1) % STAGE_CONFIGS.length, true);
+        }
+      }
+
+      // Smoothly interpolate morph uniforms
+      const lerpSpeed = 1.0 - Math.exp(-dt * 2.1);
+      animState.swirl += (cfg.swirl - animState.swirl) * (1.0 - Math.exp(-dt * 1.4));
+      animState.stem  += (cfg.stem  - animState.stem)  * lerpSpeed;
+      animState.bloom += (cfg.bloom - animState.bloom) * lerpSpeed;
+      animState.heart += (cfg.heart - animState.heart) * lerpSpeed;
+
+      textUniforms.uTime.value = totalTime;
+      textUniforms.uSwirl.value = animState.swirl;
+      textUniforms.uStem.value = animState.stem;
+      textUniforms.uBloom.value = animState.bloom;
+      textUniforms.uHeart.value = animState.heart;
+
+      dustUniforms.uTime.value = totalTime;
+      dustUniforms.uSwirl.value = animState.swirl;
+      dustUniforms.uBloom.value = animState.bloom;
+      dustUniforms.uHeart.value = animState.heart;
+
+      // Animate "Archita" centerpiece inside the 3D Heart
+      if (architaMesh) {
+        const targetOpacity = animState.heart > 0.35 ? (animState.heart - 0.35) / 0.65 : 0.0;
+        architaMesh.material.opacity = targetOpacity;
+        architaMesh.lookAt(camera.position);
+        const beatScale = 1.0 + Math.pow(Math.max(0, Math.sin(totalTime * 2.6)), 6) * 0.06 * animState.heart;
+        architaMesh.scale.set(beatScale, beatScale, 1);
+      }
+
+      // Animate counters climbing smoothly to 22,222 and 117
+      if (displayedSentences < 22222) {
+        displayedSentences = Math.min(22222, displayedSentences + Math.ceil(dt * 4200));
+        counterSentences.textContent = displayedSentences.toLocaleString();
+      }
+      if (displayedLanguages < 117) {
+        displayedLanguages = Math.min(117, displayedLanguages + Math.ceil(dt * 28));
+        counterLanguages.textContent = displayedLanguages;
+      }
+
+      // Gentle auto-rotation when user is not dragging
+      camState.idleTime += dt;
+      if (!camState.isDragging && camState.idleTime > 1.2) {
+        camState.targetTheta += dt * (currentStage === 3 ? 0.14 : 0.2);
+      }
+
+      // Smooth camera damping
+      const camLerp = 1.0 - Math.exp(-dt * 4.5);
+      camState.theta += (camState.targetTheta - camState.theta) * camLerp;
+      camState.phi += (camState.targetPhi - camState.phi) * camLerp;
+      camState.radius += (camState.targetRadius - camState.radius) * camLerp;
+      camState.currentY += (camState.targetY - camState.currentY) * camLerp;
+
+      camera.position.x = camState.radius * Math.sin(camState.phi) * Math.sin(camState.theta);
+      camera.position.y = camState.currentY + camState.radius * Math.cos(camState.phi);
+      camera.position.z = camState.radius * Math.sin(camState.phi) * Math.cos(camState.theta);
+      camera.lookAt(0, camState.currentY, 0);
+
+      // Slow starfield drift
+      if (starPoints) {
+        starPoints.rotation.y = totalTime * 0.015;
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    // Start everything cleanly on window load
+    window.onload = function () {
+      initThree();
+      setStage(0, true);
+      lastTime = performance.now();
+      requestAnimationFrame(animate);
+    };
+  </script>
+</body>
+</html>
